@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#5BA3D0">
+    <title>PixelBuild & Play</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: none;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #5BA3D0;
+            font-family: 'Press Start 2P', cursive;
+        }
+
+        #game-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        canvas {
+            display: block;
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        #mobile-controls {
+            position: fixed;
+            bottom: 85px;
+            left: 0;
+            right: 0;
+            display: none;
+            justify-content: space-between;
+            padding: 0 15px;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        @media (max-width: 1024px), (pointer: coarse) {
+            #mobile-controls {
+                display: flex;
+            }
+        }
+
+        .control-btn {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            color: white;
+            backdrop-filter: blur(4px);
+            transition: background 0.1s, transform 0.1s;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            pointer-events: auto;
+            touch-action: manipulation;
+        }
+
+        @media (min-width: 768px) {
+            .control-btn {
+                width: 60px;
+                height: 60px;
+                font-size: 24px;
+            }
+            
+            #mobile-controls {
+                bottom: 95px;
+                padding: 0 30px;
+            }
+        }
+
+        .control-btn:active, .control-btn.pressed {
+            background: rgba(255, 255, 255, 0.5);
+            transform: scale(0.92);
+        }
+
+        .control-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        #loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #5BA3D0 0%, #87CEEB 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        #loading.hidden {
+            display: none;
+        }
+
+        #loading h1 {
+            color: #FFD700;
+            font-size: clamp(14px, 4vw, 28px);
+            text-shadow: 3px 3px 0 #32CD32;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .loading-blocks {
+            display: flex;
+            gap: 12px;
+        }
+
+        .loading-block {
+            width: 35px;
+            height: 35px;
+            animation: bounce 0.6s ease-in-out infinite;
+        }
+
+        .loading-block:nth-child(1) { background: #5C9E4A; animation-delay: 0s; border: 2px solid #3D6B32; }
+        .loading-block:nth-child(2) { background: #7D7D7D; animation-delay: 0.15s; border: 2px solid #555555; }
+        .loading-block:nth-child(3) { background: #FFD700; animation-delay: 0.3s; border: 2px solid #CC7000; }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-25px) scale(1.1); }
+        }
+
+        #start-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #5BA3D0 0%, #87CEEB 40%, #98FB98 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            padding: 20px;
+        }
+
+        #start-screen.hidden {
+            display: none;
+        }
+
+        #logo {
+            width: clamp(120px, 35vw, 200px);
+            height: clamp(120px, 35vw, 200px);
+            margin-bottom: 20px;
+            image-rendering: pixelated;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        #start-screen h1 {
+            color: #FFD700;
+            font-size: clamp(18px, 5vw, 36px);
+            text-shadow: 4px 4px 0 #32CD32, 6px 6px 0 #228B22;
+            margin-bottom: 15px;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .instructions {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 12px;
+            padding: 15px 20px;
+            margin-bottom: 25px;
+            max-width: 320px;
+        }
+
+        .instructions p {
+            color: #FFFFFF;
+            font-size: clamp(8px, 2vw, 11px);
+            line-height: 1.8;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .instructions span {
+            color: #FFD700;
+        }
+
+        .menu-btn {
+            background: linear-gradient(180deg, #FFD700 0%, #FFA500 100%);
+            border: 4px solid #FF8C00;
+            border-radius: 12px;
+            color: #4A4A4A;
+            font-family: 'Press Start 2P', cursive;
+            font-size: clamp(10px, 2.5vw, 14px);
+            padding: 14px 28px;
+            margin: 8px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #CC7000, 0 8px 10px rgba(0,0,0,0.3);
+            transition: all 0.1s ease;
+            text-align: center;
+            min-width: 180px;
+        }
+
+        .menu-btn:hover {
+            transform: translateY(2px);
+            box-shadow: 0 4px 0 #CC7000, 0 6px 8px rgba(0,0,0,0.3);
+        }
+
+        .menu-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #CC7000, 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center;
+        }
+
+        @media (min-width: 500px) {
+            .menu-buttons {
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+        }
+
+        .version {
+            position: absolute;
+            bottom: 10px;
+            color: rgba(255,255,255,0.5);
+            font-size: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">
+        <h1>PixelBuild<br>& Play</h1>
+        <div class="loading-blocks">
+            <div class="loading-block"></div>
+            <div class="loading-block"></div>
+            <div class="loading-block"></div>
+        </div>
+    </div>
+
+    <div id="start-screen" class="hidden">
+        <img id="logo" src="pixelbuild-play-logo.png" alt="PixelBuild Logo" onerror="this.style.display='none'">
+        <h1>PixelBuild<br>& Play</h1>
+        
+        <div class="instructions">
+            <p><span>🎮 Move:</span> Arrow keys or tap sides</p>
+            <p><span>⬆️ Jump:</span> Up arrow or tap middle</p>
+            <p><span>🧱 Build:</span> Tap near player</p>
+            <p><span>❌ Remove:</span> Hold to delete</p>
+        </div>
+        
+        <div class="menu-buttons">
+            <button class="menu-btn" id="play-btn">NEW WORLD</button>
+            <button class="menu-btn" id="continue-btn">CONTINUE</button>
+            <button class="menu-btn" id="levels-btn">LEVELS</button>
+        </div>
+        
+        <p class="version">v1.1 - Minecraft-inspired</p>
+    </div>
+
+    <div id="game-container"></div>
+
+    <div id="mobile-controls">
+        <div class="control-group" style="margin-left: 10px;">
+            <button class="control-btn" id="btn-left">◀</button>
+            <button class="control-btn" id="btn-right">▶</button>
+        </div>
+        <div class="control-group" style="margin-right: 10px;">
+            <button class="control-btn" id="btn-jump">▲</button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+    <script src="game.js"></script>
+    
+    <script>
+        let gameInstance = null;
+        
+        function setupMobileControls() {
+            const btnLeft = document.getElementById('btn-left');
+            const btnRight = document.getElementById('btn-right');
+            const btnJump = document.getElementById('btn-jump');
+            
+            const getScene = () => {
+                if (window.game && window.game.scene) {
+                    return window.game.scene.getScene('GameScene');
+                }
+                return null;
+            };
+            
+            const handleMove = (direction, isDown) => {
+                const scene = getScene();
+                if (scene) {
+                    if (direction === 'left') {
+                        scene.isMovingLeft = isDown;
+                    } else if (direction === 'right') {
+                        scene.isMovingRight = isDown;
+                    } else if (direction === 'jump' && isDown) {
+                        scene.tryJump();
+                    }
+                }
+            };
+            
+            const addButtonListeners = (btn, direction) => {
+                if (!btn) return;
+                
+                const setPressed = (pressed) => {
+                    if (pressed) {
+                        btn.classList.add('pressed');
+                    } else {
+                        btn.classList.remove('pressed');
+                    }
+                };
+                
+                // Use pointer events for better cross-device support
+                btn.addEventListener('pointerdown', (e) => { 
+                    e.preventDefault(); 
+                    btn.setPointerCapture(e.pointerId);
+                    setPressed(true);
+                    handleMove(direction, true); 
+                });
+                
+                btn.addEventListener('pointerup', (e) => { 
+                    e.preventDefault();
+                    setPressed(false);
+                    handleMove(direction, false); 
+                });
+                
+                btn.addEventListener('pointercancel', (e) => { 
+                    e.preventDefault();
+                    setPressed(false);
+                    handleMove(direction, false); 
+                });
+                
+                btn.addEventListener('pointerleave', (e) => { 
+                    e.preventDefault();
+                    setPressed(false);
+                    handleMove(direction, false); 
+                });
+                
+                // Fallback to touch events
+                btn.addEventListener('touchstart', (e) => { 
+                    e.preventDefault(); 
+                    setPressed(true);
+                    handleMove(direction, true); 
+                }, { passive: false });
+                
+                btn.addEventListener('touchend', (e) => { 
+                    e.preventDefault(); 
+                    setPressed(false);
+                    handleMove(direction, false); 
+                }, { passive: false });
+                
+                // Fallback to mouse events
+                btn.addEventListener('mousedown', (e) => { 
+                    e.preventDefault(); 
+                    setPressed(true);
+                    handleMove(direction, true); 
+                });
+                
+                btn.addEventListener('mouseup', (e) => { 
+                    e.preventDefault(); 
+                    setPressed(false);
+                    handleMove(direction, false); 
+                });
+                
+                btn.addEventListener('mouseleave', (e) => { 
+                    e.preventDefault(); 
+                    setPressed(false);
+                    handleMove(direction, false); 
+                });
+            };
+            
+            addButtonListeners(btnLeft, 'left');
+            addButtonListeners(btnRight, 'right');
+            addButtonListeners(btnJump, 'jump');
+        }
+        
+        setupMobileControls();
+        
+        // Pull-to-refresh on start screen
+        (function() {
+            let startY = 0;
+            let currentY = 0;
+            let isPulling = false;
+            let pullDistance = 0;
+            const pullThreshold = 100;
+            
+            const startScreen = document.getElementById('start-screen');
+            const loadingScreen = document.getElementById('loading');
+            
+            if (!startScreen || loadingScreen.style.display === 'none') return;
+            
+            const pullIndicator = document.createElement('div');
+            pullIndicator.id = 'pull-indicator';
+            pullIndicator.innerHTML = '↻ Pull to Refresh';
+            pullIndicator.style.cssText = `
+                position: fixed;
+                top: 10px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: rgba(0,0,0,0.6);
+                color: white;
+                padding: 8px 16px;
+                border-radius: 20px;
+                font-size: 12px;
+                font-family: 'Press Start 2P', cursive;
+                z-index: 1000;
+                display: none;
+                transition: transform 0.2s;
+            `;
+            document.body.appendChild(pullIndicator);
+            
+            document.addEventListener('touchstart', (e) => {
+                if (startScreen.classList.contains('hidden')) return;
+                if (e.touches[0].clientY < 100) {
+                    startY = e.touches[0].clientY;
+                    isPulling = true;
+                }
+            }, { passive: true });
+            
+            document.addEventListener('touchmove', (e) => {
+                if (!isPulling || startScreen.classList.contains('hidden')) return;
+                currentY = e.touches[0].clientY;
+                pullDistance = startY - currentY;
+                
+                if (pullDistance > 0) {
+                    pullIndicator.style.display = 'block';
+                    pullIndicator.style.transform = `translateX(-50%) rotate(${Math.min(pullDistance, 180)}deg)`;
+                    
+                    if (pullDistance > pullThreshold) {
+                        pullIndicator.innerHTML = '↻ Release to Refresh!';
+                        pullIndicator.style.background = 'rgba(50,205,50,0.8)';
+                    } else {
+                        pullIndicator.innerHTML = '↻ Pull to Refresh';
+                        pullIndicator.style.background = 'rgba(0,0,0,0.6)';
+                    }
+                }
+            }, { passive: true });
+            
+            document.addEventListener('touchend', (e) => {
+                if (!isPulling) return;
+                isPulling = false;
+                pullIndicator.style.display = 'none';
+                pullIndicator.style.transform = 'translateX(-50%) rotate(0deg)';
+                pullIndicator.innerHTML = '↻ Pull to Refresh';
+                pullIndicator.style.background = 'rgba(0,0,0,0.6)';
+                
+                if (pullDistance > pullThreshold) {
+                    location.reload();
+                }
+                pullDistance = 0;
+            }, { passive: true });
+            
+            document.addEventListener('touchcancel', () => {
+                isPulling = false;
+                pullDistance = 0;
+                pullIndicator.style.display = 'none';
+            }, { passive: true });
+        })();
+    </script>
+</body>
+</html>

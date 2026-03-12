@@ -1,0 +1,16 @@
+{
+  "name": "pixelbuild-play",
+  "version": "1.0.0",
+  "description": "A Minecraft-style block building game for children",
+  "main": "game.js",
+  "scripts": {
+    "start": "npx http-server -p 8080 -c-1",
+    "dev": "npx http-server -p 8080 -c-1"
+  },
+  "keywords": ["game", "minecraft", "children", "phaser"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "phaser": "^3.60.0"
+  }
+}
